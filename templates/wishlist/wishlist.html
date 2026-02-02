@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Мой список желаний - {{ site_name }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h1 class="h3 mb-0">
+                    <i class="bi bi-heart-fill text-danger me-2"></i>Мой список желаний
+                </h1>
+                <div class="d-flex gap-2">
+                    <a href="{% url 'product_list' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-arrow-left me-1"></i>Продолжить покупки
+                    </a>
+                    {% if items %}
+                    <a href="{% url 'wishlist:share_wishlist' %}" class="btn btn-outline-success">
+                        <i class="bi bi-share me-1"></i>Поделиться
+                    </a>
+                    <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#clearModal">
+                        <i class="bi bi-trash me-1"></i>Очистить
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <!-- Статистика -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-4">
+                            <h4 class="mb-0">{{ items_count }}</h4>
+                            <p class="text-muted mb-0">Товаров в списке</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h4 class="mb-0">{{ total_price|floatformat:0 }} ₽</h4>
+                            <p class="text-muted mb-0">Общая стоимость</p>
+                        </div>
+                        <div class="col-md-4">
+                            <h4 class="mb-0">{{ wishlist.updated_at|date:"d.m.Y" }}</h4>
+                            <p class="text-muted mb-0">Последнее обновление</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if items %}
+                <!-- Список товаров -->
+                <div class="row">
+                    {% for item in items %}
+                    <div class="col-md-6 col-lg-4 mb-4">
+                        <div class="card h-100 wishlist-item" data-item-id="{{ item.id }}">
+                            <div class="position-relative">
+                                <img src="{{ item.product.image.url }}" class="card-img-top" alt="{{ item.product.name }}">
+                                <button class="btn btn-sm btn-danger position-absolute top-0 end-0 m-2 remove-from-wishlist" 
+                                        data-item-id="{{ item.id }}"
+                                        title="Удалить">
+                                    <i class="bi bi-x-lg"></i>
+                                </button>
+                            </div>
+                            <div class="card-body">
+                                <h5 class="card-title">
+                                    <a href="{{ item.product.get_absolute_url }}" class="text-decoration-none">
+                                        {{ item.product.name }}
+                                    </a>
+                                </h5>
+                                <p class="card-text text-muted small">{{ item.product.description|truncatewords:20 }}</p>
+                                
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <div>
+                                        <span class="h5 mb-0">{{ item.product.price }} ₽</span>
+                                        {% if item.product.old_price %}
+                                        <del class="text-muted small ms-2">{{ item.product.old_price }} ₽</del>
+                                        {% endif %}
+                                    </div>
+                                    {% if item.product.in_stock %}
+                                    <span class="badge bg-success">В наличии</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Нет в наличии</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Заметки -->
+                                {% if item.notes %}
+                                <div class="border-top pt-3 mt-3">
+                                    <small class="text-muted">Ваши заметки:</small>
+                                    <p class="mb-0 small">{{ item.notes }}</p>
+                                </div>
+                                {% endif %}
+                                
+                                <!-- Действия -->
+                                <div class="d-grid gap-2 mt-3">
+                                    {% if item.product.in_stock %}
+                                    <a href="{% url 'cart:add' item.product.id %}" class="btn btn-primary">
+                                        <i class="bi bi-cart-plus me-1"></i>В корзину
+                                    </a>
+                                    {% endif %}
+                                    <a href="{% url 'wishlist:move_to_cart' item.id %}" class="btn btn-outline-primary">
+                                        <i class="bi bi-arrow-right-circle me-1"></i>Переместить в корзину
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="card-footer text-muted small">
+                                Добавлено {{ item.added_at|date:"d.m.Y" }}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <!-- Пустой список -->
+                <div class="text-center py-5">
+                    <div class="mb-4">
+                        <i class="bi bi-heart text-muted" style="font-size: 4rem;"></i>
+                    </div>
+                    <h3 class="h4 mb-3">Ваш список желаний пуст</h3>
+                    <p class="text-muted mb-4">
+                        Сохраняйте понравившиеся товары здесь, чтобы не потерять их
+                    </p>
+                    <a href="{% url 'product_list' %}" class="btn btn-outline-primary">
+                        <i class="bi bi-bag me-1"></i>Начать покупки
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно очистки -->
+<div class="modal fade" id="clearModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Очистить список желаний</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                Вы уверены, что хотите удалить все товары из списка желаний?
+                Это действие нельзя отменить.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <a href="{% url 'wishlist:clear_wishlist' %}" class="btn btn-danger">Очистить список</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+$(document).ready(function() {
+    // Удаление товара из списка желаний (AJAX)
+    $('.remove-from-wishlist').click(function(e) {
+        e.preventDefault();
+        const itemId = $(this).data('item-id');
+        const itemElement = $(this).closest('.wishlist-item');
+        
+        $.ajax({
+            url: '{% url "wishlist:remove_from_wishlist" %}',
+            method: 'POST',
+            data: {
+                'item_id': itemId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Анимация удаления
+                    itemElement.fadeOut(300, function() {
+                        $(this).remove();
+                        // Обновляем счетчик в шапке
+                        updateWishlistCount(response.items_count);
+                        
+                        // Если список пуст, показываем сообщение
+                        if ($('.wishlist-item').length === 0) {
+                            location.reload();
+                        }
+                    });
+                    
+                    // Показываем уведомление
+                    showNotification(response.message, 'success');
+                }
+            }
+        });
+    });
+    
+    function updateWishlistCount(count) {
+        // Обновляем счетчик в шапке сайта
+        $('.wishlist-count').text(count);
+        
+        // Обновляем статистику на странице
+        $('.statistics .col-md-4:first h4').text(count);
+    }
+    
+    function showNotification(message, type) {
+        // Создаем уведомление (используйте свою систему уведомлений)
+        const alert = $(`
+            <div class="alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3" role="alert">
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        `);
+        $('body').append(alert);
+        
+        setTimeout(() => {
+            alert.alert('close');
+        }, 3000);
+    }
+});
+</script>
+{% endblock %}

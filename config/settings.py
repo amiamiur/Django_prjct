@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'cart',
     'orders',
     'users',
+    'wishlist'
 
 ]
 
@@ -69,6 +70,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'products.context_processors.categories',
                 'cart.context_processors.cart',
+                'wishlist.context_processors.wishlist_context',
             ],
         },
     },
@@ -133,3 +135,12 @@ CART_SESSION_ID = 'cart'
 LOGIN_REDIRECT_URL = 'product_list'
 LOGIN_URL = 'login'
 LOGOUT_REDIRECT_URL = 'product_list'
+
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.yandex.ru'
+EMAIL_PORT = 465
+EMAIL_USE_SSL = True
+EMAIL_HOST_USER = 'noreply@yourdomain.com'
+EMAIL_HOST_PASSWORD = 'your_password'
+DEFAULT_FROM_EMAIL = 'noreply@yourdomain.com'
+SITE_URL = 'https://ваш-сайт.ru'

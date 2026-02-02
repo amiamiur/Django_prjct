@@ -1,0 +1,63 @@
+<div class="wishlist-btn-container" data-product-id="{{ product.id }}">
+    {% if user.is_authenticated %}
+        {% with wishlist_item=product|in_wishlist:user %}
+        <button class="btn btn-outline-danger wishlist-toggle {% if wishlist_item %}active{% endif %}"
+                data-action="{% if wishlist_item %}remove{% else %}add{% endif %}"
+                title="{% if wishlist_item %}Удалить из избранного{% else %}Добавить в избранное{% endif %}">
+            <i class="bi {% if wishlist_item %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+            <span class="d-none d-sm-inline">
+                {% if wishlist_item %}В избранном{% else %}В избранное{% endif %}
+            </span>
+        </button>
+        {% endwith %}
+    {% else %}
+        <a href="{% url 'users:login' %}?next={{ request.path }}"
+           class="btn btn-outline-danger"
+           title="Войдите, чтобы добавить в избранное">
+            <i class="bi bi-heart"></i>
+            <span class="d-none d-sm-inline">В избранное</span>
+        </a>
+    {% endif %}
+</div>
+
+<script>
+$(document).ready(function() {
+    $('.wishlist-toggle').click(function(e) {
+        e.preventDefault();
+        const button = $(this);
+        const productId = button.closest('.wishlist-btn-container').data('product-id');
+        const action = button.data('action');
+
+        $.ajax({
+            url: action === 'add' ? '{% url "wishlist:add_to_wishlist" %}' : '{% url "wishlist:remove_from_wishlist" %}',
+            method: 'POST',
+            data: {
+                'product_id': productId,
+                'csrfmiddlewaretoken': '{{ csrf_token }}'
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Изменяем состояние кнопки
+                    if (action === 'add') {
+                        button.removeClass('btn-outline-danger').addClass('btn-danger');
+                        button.html('<i class="bi bi-heart-fill"></i> <span class="d-none d-sm-inline">В избранном</span>');
+                        button.data('action', 'remove');
+                        button.attr('title', 'Удалить из избранного');
+                    } else {
+                        button.removeClass('btn-danger').addClass('btn-outline-danger');
+                        button.html('<i class="bi bi-heart"></i> <span class="d-none d-sm-inline">В избранное</span>');
+                        button.data('action', 'add');
+                        button.attr('title', 'Добавить в избранное');
+                    }
+
+                    // Обновляем счетчик в шапке
+                    $('.wishlist-count').text(response.items_count || 0);
+
+                    // Показываем уведомление
+                    showNotification(response.message, 'success');
+                }
+            }
+        });
+    });
+});
+</script>
